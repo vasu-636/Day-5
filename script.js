@@ -284,13 +284,17 @@ document.querySelectorAll('.toggle-password').forEach(button => {
         e.preventDefault();
         const targetId = button.getAttribute('data-target');
         const input = document.getElementById(targetId);
+        const showIcon = button.querySelector('.show-icon');
+        const hideIcon = button.querySelector('.hide-icon');
 
         if (input.type === 'password') {
             input.type = 'text';
-            button.innerHTML = '<span class="eye-icon">🙈</span>';
+            showIcon.classList.add('hidden');
+            hideIcon.classList.remove('hidden');
         } else {
             input.type = 'password';
-            button.innerHTML = '<span class="eye-icon">👁️</span>';
+            showIcon.classList.remove('hidden');
+            hideIcon.classList.add('hidden');
         }
     });
 });

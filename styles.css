@@ -105,8 +105,25 @@ h2 {
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 16px;
     padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.eye-icon {
+    width: 18px;
+    height: 18px;
+    color: #888;
+    transition: color 0.2s;
+}
+
+.toggle-password:hover .eye-icon {
+    color: #333;
+}
+
+.eye-icon.hidden {
+    display: none;
 }
 
 .error-message {
