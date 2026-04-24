@@ -33,6 +33,55 @@ const validationRules = {
     }
 };
 
+// ====================== LocalStorage Functions ======================
+
+// Get all users from localStorage
+function getAllUsers() {
+    const users = localStorage.getItem('users');
+    return users ? JSON.parse(users) : [];
+}
+
+// Save all users to localStorage
+function saveAllUsers(users) {
+    localStorage.setItem('users', JSON.stringify(users));
+}
+
+// Add a new user
+function addUser(fullName, email, password) {
+    const users = getAllUsers();
+    users.push({
+        id: Date.now(),
+        fullName,
+        email,
+        password,
+        createdAt: new Date().toLocaleString()
+    });
+    saveAllUsers(users);
+}
+
+// Find user by email
+function findUserByEmail(email) {
+    const users = getAllUsers();
+    return users.find(user => user.email === email);
+}
+
+// Check if email exists
+function emailExists(email) {
+    return findUserByEmail(email) !== undefined;
+}
+
+// Verify login credentials
+function verifyLogin(email, password) {
+    const user = findUserByEmail(email);
+    if (!user) {
+        return { valid: false, message: 'Email not registered' };
+    }
+    if (user.password !== password) {
+        return { valid: false, message: 'Incorrect password' };
+    }
+    return { valid: true, message: '', user };
+}
+
 function calculatePasswordStrength(password) {
     let strength = 0;
 
@@ -249,39 +298,55 @@ document.querySelectorAll('.toggle-password').forEach(button => {
 loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    // Validate all fields
-    const emailValidation = validateEmail(loginEmailInput.value);
-    const passwordValidation = validatePassword(loginPasswordInput.value);
+    const email = loginEmailInput.value;
+    const password = loginPasswordInput.value;
 
+    // Validate email format
+    const emailValidation = validateEmail(email);
     displayError('login-email', emailValidation.message);
+
+    // Validate password format
+    const passwordValidation = validatePassword(password);
     displayError('login-password', passwordValidation.message);
 
+    // If format validation passes, check stored credentials
     if (emailValidation.valid && passwordValidation.valid) {
-        const formData = {
-            email: loginEmailInput.value,
-            password: loginPasswordInput.value,
-            rememberMe: document.getElementById('remember-me').checked
-        };
+        const loginVerification = verifyLogin(email, password);
 
-        console.log('Login Data:', formData);
-        showSuccessMessage('Login Successful!', `Welcome back, ${formData.email}!`);
+        if (!loginVerification.valid) {
+            // Show credential error
+            displayError('login-email', loginVerification.message);
+        } else {
+            // Login successful
+            const formData = {
+                email: email,
+                password: password,
+                rememberMe: document.getElementById('remember-me').checked,
+                user: loginVerification.user
+            };
 
-        loginForm.reset();
-        loginEmailInput.classList.remove('success');
-        loginPasswordInput.classList.remove('success');
+            console.log('Login Successful:', formData);
+            showSuccessMessage('Login Successful!', `Welcome back, ${loginVerification.user.fullName}!`);
+
+            loginForm.reset();
+            loginEmailInput.classList.remove('success');
+            loginPasswordInput.classList.remove('success');
+        }
     }
 });
 
 signupForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    const nameValidation = validateName(signupNameInput.value);
-    const emailValidation = validateEmail(signupEmailInput.value);
-    const passwordValidation = validatePassword(signupPasswordInput.value);
-    const confirmValidation = validateConfirmPassword(
-        signupPasswordInput.value,
-        signupConfirmInput.value
-    );
+    const fullName = signupNameInput.value;
+    const email = signupEmailInput.value;
+    const password = signupPasswordInput.value;
+    const confirmPassword = signupConfirmInput.value;
+
+    const nameValidation = validateName(fullName);
+    const emailValidation = validateEmail(email);
+    const passwordValidation = validatePassword(password);
+    const confirmValidation = validateConfirmPassword(password, confirmPassword);
     const termsValid = termsCheckbox.checked;
 
     displayError('signup-name', nameValidation.message);
@@ -290,7 +355,7 @@ signupForm.addEventListener('submit', (e) => {
     displayError('signup-confirm', confirmValidation.message);
 
     if (!termsValid) {
-        termsCheckbox.parentElement.style.borderLeft = '2px solid #e74c3c';
+        termsCheckbox.parentElement.style.borderLeft = '2px solid #dc3545';
         termsCheckbox.parentElement.style.paddingLeft = '8px';
         setTimeout(() => {
             termsCheckbox.parentElement.style.borderLeft = 'none';
@@ -298,6 +363,7 @@ signupForm.addEventListener('submit', (e) => {
         }, 3000);
     }
 
+    // Check all validations
     if (
         nameValidation.valid &&
         emailValidation.valid &&
@@ -305,15 +371,24 @@ signupForm.addEventListener('submit', (e) => {
         confirmValidation.valid &&
         termsValid
     ) {
+        // Check if email already exists
+        if (emailExists(email)) {
+            displayError('signup-email', 'Email already registered. Please use a different email or login.');
+            return;
+        }
+
+        // Save user to localStorage
+        addUser(fullName, email, password);
+
         const formData = {
-            fullName: signupNameInput.value,
-            email: signupEmailInput.value,
-            password: signupPasswordInput.value,
-            terms: termsCheckbox.checked
+            fullName: fullName,
+            email: email,
+            password: password,
+            terms: termsValid
         };
 
-        console.log('Signup Data:', formData);
-        showSuccessMessage('Account Created!', `Welcome ${formData.fullName}! Your account has been created successfully.`);
+        console.log('Account Created:', formData);
+        showSuccessMessage('Account Created!', `Welcome ${fullName}! Your account has been created successfully.`);
 
         signupForm.reset();
         signupNameInput.classList.remove('success');
@@ -355,3 +430,8 @@ document.addEventListener('click', (e) => {
 
 console.log('✓ Form Validation Script Loaded Successfully');
 console.log('Features: Real-time validation, Password strength meter, Error messages');
+console.log('Storage: Credentials stored in localStorage for login validation');
+console.log('');
+console.log('📝 Test Credentials:');
+console.log('To view stored users: console.log(getAllUsers())');
+console.log('To clear all users: localStorage.removeItem("users")');
